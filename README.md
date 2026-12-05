@@ -1,52 +1,43 @@
-# GG-s-Adventures
-GG’s Adventures es un juego donde debes 
-escribir palabras que aparecen en pantalla 
-antes de que desaparezcan. Cuanto más largas 
-sean las palabras, más puntos obtendrás, y 
-hay palabras especiales que te darán 
-bonificaciones adicionales. A medida que 
-sumas puntos, el juego se vuelve más rápido 
-y desafiante, poniendo a prueba tu velocidad 
-y precisión. El objetivo es lograr la mayor 
-cantidad de puntos posible mientras disfrutas 
-del desafío.
+# GG's Adventures
 
-Características
+Juego de mecanografía en el navegador. Las palabras aparecen desde los bordes de la pantalla y avanzan hacia tu personaje: escribilas antes de que lo toquen. Cuanto más puntos sumás, más rápido se vuelve.
 
-	•	Mecánica de escritura dinámica: 
-Escribe palabras que aparecen en pantalla 
-antes de que desaparezcan.
+### [▶ Jugar ahora](https://hellajax.github.io/GG-s-Adventures/)
 
-	•	Puntaje basado en dificultad: 
-Gana más puntos al escribir palabras largas 
-y bonificaciones especiales por palabras 
-destacadas.
+![Partida en curso](docs/partida.png)
 
-	•	Niveles de dificultad progresiva: 
-El juego se acelera a medida que acumulas 
-puntos, aumentando el desafío.
+## Cómo se juega
 
-	•	Palabras especiales: 
-Algunas palabras otorgan efectos o 
-recompensas adicionales.
+1. Tocá **Iniciar Juego** y elegí un personaje.
+2. Escribí con el teclado las palabras que se acercan. Las letras que ya escribiste se iluminan.
+3. Si una palabra llega al personaje, se termina la partida.
 
-	•	Sonidos inmersivos: 
-Efectos de audio para acciones clave como 
-completar palabras o avanzar de nivel.
+Cada palabra da **10 puntos + 1 por letra**. Cada 50 puntos el juego sube de nivel: las palabras se mueven más rápido, aparecen más seguido y se vuelven más largas.
 
-	•	Indicadores visuales: 
-Letras ya escritas resaltadas para facilitar 
-el seguimiento de tu progreso.
+## Personajes
 
-	•	Sistema de puntuación: 
-Compite contra ti mismo para superar tu 
-mejor puntaje.
+![Selección de personaje](docs/personajes.png)
 
-	•	Selección de personajes: 
-Elige entre diferentes personajes con 
-diseños únicos para acompañarte en tu 
-aventura.
+Cada personaje suma su propio vocabulario a la partida:
 
-	•	Transiciones fluidas: 
-Opciones para reiniciar el juego o regresar 
-al menú principal sin interrupciones.
+| Personaje | Palabras extra |
+|---|---|
+| **GG** | Técnicas: docker, ansible, php, servidor… |
+| **Pajares** | De gestión de proyectos: gantt, backlog, pert, cpm… |
+
+Los personajes son pixel art propio.
+
+## Características
+
+- **Dificultad progresiva:** velocidad, frecuencia y largo de las palabras aumentan con el puntaje.
+- **Palabras especiales:** algunos nombres tienen su propio color y sonido.
+- **Sonido:** música de fondo y efectos al escribir, completar palabras, subir de nivel y perder.
+- **Menú, selección de personaje y game over** con opción de reiniciar o volver al inicio.
+
+## Tecnologías
+
+HTML, CSS y JavaScript puro, sin librerías ni frameworks. Las animaciones se hacen moviendo elementos del DOM.
+
+## Correrlo localmente
+
+No necesita instalación. Cloná el repo y abrí `html/index.html` en el navegador.
