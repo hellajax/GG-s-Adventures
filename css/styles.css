@@ -522,3 +522,8 @@ body.touch #mobile-hint {
 @keyframes idle {
     50% { transform: translateY(-3px); }
 }
+
+/* En el game over se esconde el personaje para que no tape los textos */
+#game-container.ended #character {
+    visibility: hidden;
+}

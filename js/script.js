@@ -334,18 +334,19 @@ function spawnWord() {
     wordDiv.textContent = wordText;
     wordDiv.className = 'word';
 
+    // Posición en un borde al azar. Se deja margen para que las palabras largas no queden cortadas.
     const side = Math.floor(Math.random() * 4);
     if (side === 0) {
         wordDiv.style.top = '0';
-        wordDiv.style.left = `${Math.random() * 100}%`;
+        wordDiv.style.left = `${Math.random() * 75}%`;
     } else if (side === 1) {
-        wordDiv.style.top = `${Math.random() * 100}%`;
+        wordDiv.style.top = `${10 + Math.random() * 80}%`;
         wordDiv.style.right = '0';
     } else if (side === 2) {
         wordDiv.style.bottom = '0';
-        wordDiv.style.left = `${Math.random() * 100}%`;
+        wordDiv.style.left = `${Math.random() * 75}%`;
     } else {
-        wordDiv.style.top = `${Math.random() * 100}%`;
+        wordDiv.style.top = `${10 + Math.random() * 80}%`;
         wordDiv.style.left = '0';
     }
 
@@ -565,6 +566,7 @@ function endGame() {
     if (isGameOver) return;
     isGameOver = true;
     targetWord = null;
+    gameContainer.classList.add('ended');
     stopClock();
     stopLoop();
     const { wpm, accuracy, words: wordsDone } = getStats();
@@ -583,7 +585,7 @@ function endGame() {
         <h1>GAME OVER</h1>
         <p>Puntuación final: ${score}</p>
         ${isNewRecord
-            ? '<p class="new-record">¡Nuevo récord!</p>'
+            ? '<p class="new-record">Nuevo récord</p>'
             : `<p class="record">Récord: ${highScore}</p>`}
         <div class="stats">
             <div><span>${wpm}</span>PPM</div>
@@ -613,6 +615,7 @@ function resetGame(toWelcomeScreen = false) {
     isGameOver = false;
     lives = MAX_LIVES;
     targetWord = null;
+    gameContainer.classList.remove('ended');
     isPaused = false;
     document.getElementById('pause-overlay')?.remove();
     resetStats();
