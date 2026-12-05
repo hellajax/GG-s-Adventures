@@ -108,7 +108,7 @@ body {
     color: #696969;
     text-shadow: 0 0 10px #696969;
     white-space: nowrap;
-    transition: transform 0.1s linear;
+    /* El movimiento lo hace requestAnimationFrame cuadro a cuadro: sin transición */
 }
 
 

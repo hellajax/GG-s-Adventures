@@ -13,8 +13,41 @@ const words = {
 };
 
 let activeWords = [];
-let spawnInterval;
-let moveInterval;
+// Bucle del juego con requestAnimationFrame
+let loopId = null;
+let lastFrameTime = null;
+let spawnTimer = 0; // ms acumulados desde la última palabra
+const FRAME_MS = 1000 / 60; // moveSpeed está pensado en píxeles por cuadro a 60 fps
+
+function gameLoop(now) {
+    if (lastFrameTime === null) lastFrameTime = now;
+    // Se limita el salto de tiempo por si el navegador estuvo frenado
+    const dt = Math.min(now - lastFrameTime, 100);
+    lastFrameTime = now;
+
+    spawnTimer += dt;
+    if (spawnTimer >= wordSpawnRate) {
+        spawnTimer -= wordSpawnRate;
+        spawnWord();
+    }
+
+    moveWords(dt);
+
+    if (!isGameOver && !isPaused) {
+        loopId = requestAnimationFrame(gameLoop);
+    }
+}
+
+function startLoop() {
+    stopLoop();
+    lastFrameTime = null;
+    loopId = requestAnimationFrame(gameLoop);
+}
+
+function stopLoop() {
+    if (loopId !== null) cancelAnimationFrame(loopId);
+    loopId = null;
+}
 let score = 0;
 let wordSpawnRate = 3000;
 let moveSpeed = 0.5;
@@ -69,8 +102,7 @@ function pauseGame() {
     if (!isPlaying() || isPaused) return;
     isPaused = true;
     stopClock();
-    clearInterval(spawnInterval);
-    clearInterval(moveInterval);
+    stopLoop();
     backgroundMusic.pause();
 
     const overlay = document.createElement('div');
@@ -89,8 +121,7 @@ function resumeGame() {
     isPaused = false;
     startClock();
     document.getElementById('pause-overlay')?.remove();
-    spawnInterval = setInterval(spawnWord, wordSpawnRate);
-    moveInterval = setInterval(moveWords, 1000 / 60);
+    startLoop();
     startMusic();
 }
 
@@ -292,8 +323,6 @@ function adjustDifficulty() {
 
     wordSpawnRate = Math.max(1000, 3500 - Math.floor(score / 10) * 100);
 
-    clearInterval(spawnInterval);
-    spawnInterval = setInterval(spawnWord, wordSpawnRate);
 }
 
 
@@ -327,7 +356,8 @@ function spawnWord() {
     activeWords.push(wordDiv);
 }
 
-function moveWords() {
+function moveWords(dt) {
+    const step = moveSpeed * (dt / FRAME_MS);
     if (isGameOver) return;
     const charRect = character.getBoundingClientRect();
 
@@ -345,8 +375,8 @@ function moveWords() {
             continue;
         }
 
-        word.dataset.x = parseFloat(word.dataset.x) + (dx / distance) * moveSpeed;
-        word.dataset.y = parseFloat(word.dataset.y) + (dy / distance) * moveSpeed;
+        word.dataset.x = parseFloat(word.dataset.x) + (dx / distance) * step;
+        word.dataset.y = parseFloat(word.dataset.y) + (dy / distance) * step;
         word.style.transform = `translate(${word.dataset.x}px, ${word.dataset.y}px)`;
     }
 }
@@ -490,9 +520,8 @@ function endGame() {
     isGameOver = true;
     targetWord = null;
     stopClock();
+    stopLoop();
     const { wpm, accuracy, words: wordsDone } = getStats();
-    clearInterval(spawnInterval);
-    clearInterval(moveInterval);
     activeWords.forEach(word => word.remove());
     activeWords = [];
 
@@ -546,9 +575,8 @@ function resetGame(toWelcomeScreen = false) {
 
     wordSpawnRate = 3000;
     moveSpeed = 0.5;
+    stopLoop();
 
-    clearInterval(spawnInterval);
-    clearInterval(moveInterval);
 
     activeWords.forEach(word => word.remove());
     activeWords = [];
@@ -559,8 +587,8 @@ function resetGame(toWelcomeScreen = false) {
     }
 
     if (!toWelcomeScreen) {
-        spawnInterval = setInterval(spawnWord, wordSpawnRate);
-        moveInterval = setInterval(moveWords, 1000 / 60);
+        spawnTimer = 0;
+        startLoop();
 
         stopMusic();
         startMusic();
@@ -576,8 +604,8 @@ function startGame() {
     welcomeScreen.style.display = 'none';
     gameContainer.style.display = 'block';
 
-    spawnInterval = setInterval(spawnWord, wordSpawnRate);
-    moveInterval = setInterval(moveWords, 1000 / 60);
+    spawnTimer = 0;
+    startLoop();
 }
 
 function showWelcomeScreen() {
