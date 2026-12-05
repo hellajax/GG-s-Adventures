@@ -44,6 +44,7 @@ function updateLives() {
 
 // Una palabra tocó al personaje: se pierde una vida y la palabra desaparece
 function loseLife(word) {
+    if (word === targetWord) targetWord = null;
     activeWords = activeWords.filter(w => w !== word);
     word.remove();
     lives--;
@@ -232,78 +233,112 @@ function moveWords() {
     }
 }
 
+const SPECIAL_WORDS = ["damian", "juan", "pajares", "gg", "gonzalo", "martinez", "gabriela", "borba", "gaby"];
+const KITTY_WORDS = ["lucky", "emma", "rempi"];
+
+// Palabra que el jugador está escribiendo. Mientras haya una, solo esa avanza.
+let targetWord = null;
+
+function distanceToCharacter(word) {
+    const charRect = character.getBoundingClientRect();
+    const wordRect = word.getBoundingClientRect();
+    const dx = charRect.left + charRect.width / 2 - (wordRect.left + wordRect.width / 2);
+    const dy = charRect.top + charRect.height / 2 - (wordRect.top + wordRect.height / 2);
+    return Math.sqrt(dx * dx + dy * dy);
+}
+
+// Pinta las letras ya escritas de la palabra
+function renderWord(word) {
+    const text = word.dataset.text;
+    const progress = parseInt(word.dataset.progress, 10);
+    let typeClass = '';
+    if (SPECIAL_WORDS.includes(text)) typeClass = ' special';
+    else if (KITTY_WORDS.includes(text)) typeClass = ' kitty';
+    word.innerHTML = `<span class="illuminated${typeClass}">${text.substring(0, progress)}</span>${text.substring(progress)}`;
+}
+
+// Error de tipeo: la palabra objetivo tiembla
+function markMistake() {
+    if (!targetWord) return;
+    targetWord.classList.remove('wrong');
+    void targetWord.offsetWidth;
+    targetWord.classList.add('wrong');
+}
+
+function completeWord(word) {
+    const text = word.dataset.text;
+    const wordPoints = 10 + text.length;
+
+    if (SPECIAL_WORDS.includes(text)) {
+        playSound(specialSound);
+    } else if (KITTY_WORDS.includes(text)) {
+        playSound(meow);
+    } else {
+        playSound(explosion);
+    }
+
+    // La palabra pasa a un contenedor fijo para la animación de explosión
+    const wordRect = word.getBoundingClientRect();
+    word.classList.remove('target');
+    word.classList.add('explosion-effect');
+
+    const wrapper = document.createElement('div');
+    wrapper.classList.add('explosion-wrapper');
+    wrapper.style.position = 'absolute';
+    wrapper.style.left = `${wordRect.left + window.scrollX}px`;
+    wrapper.style.top = `${wordRect.top + window.scrollY}px`;
+    wrapper.appendChild(word);
+    document.body.appendChild(wrapper);
+
+    // Se saca de la lista enseguida: así no sigue moviéndose ni quita vidas
+    activeWords = activeWords.filter(w => w !== word);
+    targetWord = null;
+    score += wordPoints;
+    updateScore();
+
+    if (score - previousScore >= 50) {
+        playSound(levelUp);
+        adjustDifficulty();
+        previousScore = score;
+    }
+
+    // La explosión es solo visual: después de 500 ms se borra el elemento
+    setTimeout(() => wrapper.remove(), 500);
+}
+
+function handleLetter(letter) {
+    playSound(click);
+
+    // Sin palabra objetivo: se elige la más cercana al personaje que empiece con esa letra
+    if (!targetWord) {
+        const candidates = activeWords.filter(w => w.dataset.text[0] === letter);
+        if (candidates.length === 0) return;
+        targetWord = candidates.reduce((closest, w) =>
+            distanceToCharacter(w) < distanceToCharacter(closest) ? w : closest);
+        targetWord.classList.add('target');
+    }
+
+    const text = targetWord.dataset.text;
+    const progress = parseInt(targetWord.dataset.progress, 10);
+
+    if (text[progress] !== letter) {
+        markMistake();
+        return;
+    }
+
+    targetWord.dataset.progress = progress + 1;
+    renderWord(targetWord);
+
+    if (progress + 1 === text.length) {
+        completeWord(targetWord);
+    }
+}
+
 document.addEventListener('keydown', (event) => {
     // Solo se escribe durante la partida (no en los menús ni en la pantalla de game over)
     if (isGameOver || gameContainer.style.display !== 'block') return;
-    playSound(click);
-    const letter = event.key.toLowerCase();
-
-    const wordsToRemove = [];
-
-    activeWords.forEach((word) => {
-        const text = word.dataset.text;
-        const progress = parseInt(word.dataset.progress, 10);
-
-        if (text[progress] === letter) {
-            const isSpecial = ["damian", "juan", "pajares", "gg", "gonzalo", "martinez", "gabriela", "borba", "gaby"].includes(text);
-            const isKitty = ["lucky", "emma", "rempi"].includes(text);
-
-            if (isSpecial) {
-                word.innerHTML = `<span class="illuminated special">${text.substring(0, progress + 1)}</span>${text.substring(progress + 1)}`;
-            } else if (isKitty) {
-                word.innerHTML = `<span class="illuminated kitty">${text.substring(0, progress + 1)}</span>${text.substring(progress + 1)}`;
-            } else {
-                word.innerHTML = `<span class="illuminated">${text.substring(0, progress + 1)}</span>${text.substring(progress + 1)}`;
-            }
-
-            word.dataset.progress = progress + 1;
-
-            if (progress + 1 === text.length) {
-                const wordPoints = 10 + text.length;
-
-                if (isSpecial) {
-                    playSound(specialSound);
-                } else if (isKitty) {
-                    playSound(meow);
-                } else {
-                    playSound(explosion);
-                }
-
-                const wordRect = word.getBoundingClientRect();
-                const originalX = wordRect.left + window.scrollX;
-                const originalY = wordRect.top + window.scrollY;
-
-                word.classList.add('explosion-effect');
-
-                const wrapper = document.createElement('div');
-                wrapper.classList.add('explosion-wrapper');
-                wrapper.style.position = 'absolute';
-                wrapper.style.left = `${originalX}px`;
-                wrapper.style.top = `${originalY}px`;
-
-                wrapper.appendChild(word);
-                document.body.appendChild(wrapper);
-
-                wordsToRemove.push({ word, wrapper, wordPoints });
-            }
-        }
-    });
-
-    wordsToRemove.forEach(({ word, wrapper, wordPoints }) => {
-        // Se saca de la lista enseguida: así no sigue moviéndose ni puede causar game over
-        activeWords = activeWords.filter(w => w !== word);
-        score += wordPoints;
-        updateScore();
-
-        if (score - previousScore >= 50) {
-            playSound(levelUp);
-            adjustDifficulty();
-            previousScore = score;
-        }
-
-        // La explosión es solo visual: después de 500 ms se borra el elemento
-        setTimeout(() => wrapper.remove(), 500);
-    });
+    if (event.key.length !== 1 || event.key === ' ') return; // ignora Shift, flechas, etc.
+    handleLetter(event.key.toLowerCase());
 });
 
 function updateScore() {
@@ -328,6 +363,7 @@ function updateScore() {
 function endGame() {
     if (isGameOver) return;
     isGameOver = true;
+    targetWord = null;
     clearInterval(spawnInterval);
     clearInterval(moveInterval);
     activeWords.forEach(word => word.remove());
@@ -369,6 +405,7 @@ function resetGame(toWelcomeScreen = false) {
     previousScore = 0;
     isGameOver = false;
     lives = MAX_LIVES;
+    targetWord = null;
     updateScore();
     updateLives();
 

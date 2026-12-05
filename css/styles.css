@@ -277,3 +277,23 @@ body {
 @keyframes hit {
     50% { opacity: 0.2; }
 }
+
+/* --- Palabra objetivo --- */
+.word.target {
+    color: #b0b0b0;
+    z-index: 6;
+    outline: 2px dashed rgba(255, 255, 255, 0.5);
+    outline-offset: 4px;
+    border-radius: 4px;
+}
+
+/* Error de tipeo: la palabra tiembla un instante */
+.word.wrong {
+    animation: wrong 0.25s linear;
+    color: #ff5a5a;
+}
+
+@keyframes wrong {
+    25% { margin-left: -4px; }
+    75% { margin-left: 4px; }
+}
