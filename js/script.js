@@ -19,6 +19,14 @@ let score = 0;
 let wordSpawnRate = 3000;
 let moveSpeed = 0.5;
 let selectedCharacter;
+let previousScore = 0;
+let isGameOver = false;
+
+// Reproduce un sonido desde el principio. Ignora el error si el navegador bloquea el audio.
+function playSound(audio) {
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+}
 
 let backgroundMusic = new Audio('../mp3/music.mp3');
 backgroundMusic.loop = true;
@@ -66,10 +74,8 @@ startButton.addEventListener('click', () => {
     showCharacterSelectionScreen();
 });
 
-showWelcomeScreen();
-
 function startMusic() {
-    backgroundMusic.play();
+    backgroundMusic.play().catch(() => {});
 }
 
 function stopMusic() {
@@ -134,44 +140,44 @@ function spawnWord() {
 
     wordDiv.dataset.text = wordText;
     wordDiv.dataset.progress = '0';
-    wordDiv.dataset.x = parseFloat(wordDiv.style.left) || 0;
-    wordDiv.dataset.y = parseFloat(wordDiv.style.top) || 0;
+    wordDiv.dataset.x = 0;
+    wordDiv.dataset.y = 0;
     gameContainer.appendChild(wordDiv);
     activeWords.push(wordDiv);
 }
 
 function moveWords() {
+    if (isGameOver) return;
     const charRect = character.getBoundingClientRect();
 
-    activeWords.forEach((word, index) => {
+    for (const word of activeWords) {
         const wordRect = word.getBoundingClientRect();
         const dx = charRect.left + charRect.width / 2 - (wordRect.left + wordRect.width / 2);
         const dy = charRect.top + charRect.height / 2 - (wordRect.top + wordRect.height / 2);
         const distance = Math.sqrt(dx * dx + dy * dy);
 
+        // Si una palabra llega al personaje, se termina la partida (una sola vez)
+        if (distance < 30) {
+            playSound(death);
+            endGame();
+            return;
+        }
+
         word.dataset.x = parseFloat(word.dataset.x) + (dx / distance) * moveSpeed;
         word.dataset.y = parseFloat(word.dataset.y) + (dy / distance) * moveSpeed;
         word.style.transform = `translate(${word.dataset.x}px, ${word.dataset.y}px)`;
-
-        if (distance < 30) {
-            death.play();
-            endGame();
-        }
-    });
+    }
 }
 
-let previousScore = 0;
-
 document.addEventListener('keydown', (event) => {
-    if (!click.paused) {
-        click.currentTime = 0;
-    }
-    click.play();
+    // Solo se escribe durante la partida (no en los menús ni en la pantalla de game over)
+    if (isGameOver || gameContainer.style.display !== 'block') return;
+    playSound(click);
     const letter = event.key.toLowerCase();
 
     const wordsToRemove = [];
 
-    activeWords.forEach((word, index) => {
+    activeWords.forEach((word) => {
         const text = word.dataset.text;
         const progress = parseInt(word.dataset.progress, 10);
 
@@ -190,25 +196,14 @@ document.addEventListener('keydown', (event) => {
             word.dataset.progress = progress + 1;
 
             if (progress + 1 === text.length) {
-                let wordPoints = 10 + text.length;
+                const wordPoints = 10 + text.length;
 
                 if (isSpecial) {
-                    if (!specialSound.paused) {
-                        specialSound.currentTime = 0;
-                    }
-                    specialSound.play();
-                    wordPoints = 10 + text.length;
+                    playSound(specialSound);
                 } else if (isKitty) {
-                    if (!meow.paused) {
-                        meow.currentTime = 0;
-                    }
-                    meow.play();
-                    wordPoints = 10 + text.length;
+                    playSound(meow);
                 } else {
-                    if (!explosion.paused) {
-                        explosion.currentTime = 0;
-                    }
-                    explosion.play();
+                    playSound(explosion);
                 }
 
                 const wordRect = word.getBoundingClientRect();
@@ -226,25 +221,25 @@ document.addEventListener('keydown', (event) => {
                 wrapper.appendChild(word);
                 document.body.appendChild(wrapper);
 
-                wordsToRemove.push({ word, index, wordPoints });
+                wordsToRemove.push({ word, wrapper, wordPoints });
             }
         }
     });
 
-    wordsToRemove.forEach(({ word, index, wordPoints }) => {
+    wordsToRemove.forEach(({ word, wrapper, wordPoints }) => {
+        // Se saca de la lista enseguida: así no sigue moviéndose ni puede causar game over
+        activeWords = activeWords.filter(w => w !== word);
         score += wordPoints;
-        setTimeout(() => {
-            word.classList.remove('explosion-effect');
-            word.remove();
-            activeWords.splice(index, 1);
-            updateScore();
+        updateScore();
 
-            if (score - previousScore >= 50) {
-                levelUp.play();
-                adjustDifficulty();
-                previousScore = score;
-            }
-        }, 500);
+        if (score - previousScore >= 50) {
+            playSound(levelUp);
+            adjustDifficulty();
+            previousScore = score;
+        }
+
+        // La explosión es solo visual: después de 500 ms se borra el elemento
+        setTimeout(() => wrapper.remove(), 500);
     });
 });
 
@@ -268,6 +263,8 @@ function updateScore() {
 }
 
 function endGame() {
+    if (isGameOver) return;
+    isGameOver = true;
     clearInterval(spawnInterval);
     clearInterval(moveInterval);
     activeWords.forEach(word => word.remove());
@@ -297,6 +294,8 @@ function endGame() {
 
 function resetGame(toWelcomeScreen = false) {
     score = 0;
+    previousScore = 0;
+    isGameOver = false;
     updateScore();
 
     wordSpawnRate = 3000;
@@ -323,6 +322,7 @@ function resetGame(toWelcomeScreen = false) {
 }
 
 function startGame() {
+    isGameOver = false;
     startMusic();
     welcomeScreen.style.display = 'none';
     gameContainer.style.display = 'block';
