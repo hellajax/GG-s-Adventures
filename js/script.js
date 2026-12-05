@@ -195,6 +195,37 @@ click.volume = 0.5;
 let death = new Audio('../mp3/death.mp3');
 death.volume = 0.1;
 
+// --- Silenciar (se recuerda entre visitas) ---
+const MUTE_KEY = 'ggs-adventures-muted';
+const allSounds = [backgroundMusic, explosion, specialSound, meow, levelUp, click, death];
+const muteButton = document.getElementById('mute-btn');
+
+function setMuted(muted) {
+    allSounds.forEach(sound => { sound.muted = muted; });
+    muteButton.textContent = muted ? '🔇' : '🔊';
+    muteButton.title = muted ? 'Activar sonido' : 'Silenciar';
+    try {
+        localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+    } catch {
+        // sin almacenamiento: solo dura esta sesión
+    }
+}
+
+function loadMuted() {
+    try {
+        return localStorage.getItem(MUTE_KEY) === '1';
+    } catch {
+        return false;
+    }
+}
+
+muteButton.addEventListener('click', (event) => {
+    event.currentTarget.blur();
+    setMuted(!backgroundMusic.muted);
+});
+
+setMuted(loadMuted());
+
 const characterSelectionScreen = document.getElementById('character-selection-screen');
 const characterOptions = document.getElementById('character-options');
 const characterImg = document.getElementById('character-img');
