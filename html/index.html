@@ -33,10 +33,14 @@
 
     <div id="game-container" style="display: none;">
         <div id="character"><img id="character-img" src="" height="75px"></div>
+        <p id="mobile-hint">Tocá la pantalla si se cierra el teclado</p>
         <div id="hud-buttons">
             <button id="pause-btn" class="hud-btn" title="Pausa (Esc)">II</button>
         </div>
     </div>
+
+    <!-- En el celular, este campo invisible abre el teclado del teléfono -->
+    <input id="mobile-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Escribir palabras">
 
     <script src="../js/script.js"></script>
 </body>

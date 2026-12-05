@@ -123,6 +123,7 @@ function resumeGame() {
     document.getElementById('pause-overlay')?.remove();
     startLoop();
     startMusic();
+    focusMobileInput();
 }
 
 function togglePause() {
@@ -485,7 +486,52 @@ function handleLetter(letter) {
     }
 }
 
+// --- Celular: teclado del teléfono ---
+const mobileInput = document.getElementById('mobile-input');
+const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+
+function focusMobileInput() {
+    if (isTouchDevice && isPlaying() && !isPaused) {
+        mobileInput.focus({ preventScroll: true });
+    }
+}
+
+// Cada letra que entra al campo invisible se procesa como una tecla
+mobileInput.addEventListener('input', () => {
+    const typed = mobileInput.value;
+    mobileInput.value = '';
+    if (!isPlaying() || isPaused) return;
+    for (const ch of typed.toLowerCase()) {
+        if (ch !== ' ') handleLetter(ch);
+    }
+});
+
+// Tocar la zona de juego vuelve a abrir el teclado
+gameContainer.addEventListener('pointerdown', (event) => {
+    if (event.target.closest('button')) return;
+    focusMobileInput();
+});
+
+// Ajusta el alto al espacio visible cuando el teclado del celular está abierto
+function fitToViewport() {
+    const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    document.documentElement.style.setProperty('--app-height', `${height}px`);
+    window.scrollTo(0, 0);
+}
+
+if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitToViewport);
+}
+window.addEventListener('resize', fitToViewport);
+fitToViewport();
+
+if (isTouchDevice) {
+    document.body.classList.add('touch');
+}
+
 document.addEventListener('keydown', (event) => {
+    // Lo que se escribe en el campo del celular lo maneja el evento 'input'
+    if (event.target === mobileInput && event.key !== 'Escape') return;
     if (event.key === 'Escape') {
         togglePause();
         return;
@@ -589,6 +635,7 @@ function resetGame(toWelcomeScreen = false) {
     if (!toWelcomeScreen) {
         spawnTimer = 0;
         startLoop();
+        focusMobileInput();
 
         stopMusic();
         startMusic();
@@ -606,6 +653,7 @@ function startGame() {
 
     spawnTimer = 0;
     startLoop();
+    focusMobileInput();
 }
 
 function showWelcomeScreen() {

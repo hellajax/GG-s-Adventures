@@ -32,7 +32,7 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    height: 100vh;
+    height: var(--app-height, 100vh);
     background: #000;
     font-family: 'Pixemon', Courier, monospace;
     color: #ffffff;
@@ -395,4 +395,71 @@ body {
     right: 15px;
     z-index: 30;
     font-family: sans-serif;
+}
+
+/* --- Celular --- */
+#mobile-input {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    border: none;
+    padding: 0;
+    font-size: 16px; /* evita que iOS haga zoom al enfocar */
+    pointer-events: none;
+}
+
+#mobile-hint {
+    display: none;
+    position: absolute;
+    bottom: 10px;
+    left: 15px;
+    margin: 0;
+    font-size: 0.75rem;
+    color: #777;
+    z-index: 5;
+}
+
+body.touch #mobile-hint {
+    display: block;
+}
+
+@media (max-width: 700px) {
+    #game-container {
+        width: 100vw;
+        height: var(--app-height, 100vh);
+        border: none;
+    }
+
+    .word {
+        font-size: 1.3rem;
+    }
+
+    /* Deja lugar al botón de sonido, que en el celular queda en la misma esquina */
+    #lives {
+        right: 70px;
+    }
+
+    #welcome-screen h1 {
+        font-size: 2rem;
+    }
+
+    .character-option img {
+        height: 150px;
+    }
+
+    #game-over h1,
+    #pause-overlay h1 {
+        font-size: 2.2rem;
+    }
+
+    #game-over .stats {
+        gap: 18px;
+    }
+
+    #game-over .stats span {
+        font-size: 1.5rem;
+    }
 }
