@@ -22,6 +22,42 @@ let selectedCharacter;
 let previousScore = 0;
 let isGameOver = false;
 
+// --- Estadísticas de la partida ---
+const stats = {
+    keys: 0,        // letras apretadas
+    correct: 0,     // letras correctas
+    words: 0,       // palabras completadas
+    playedMs: 0,    // tiempo jugado (sin contar pausas)
+    runningSince: null,
+};
+
+function resetStats() {
+    stats.keys = 0;
+    stats.correct = 0;
+    stats.words = 0;
+    stats.playedMs = 0;
+    stats.runningSince = performance.now();
+}
+
+function stopClock() {
+    if (stats.runningSince !== null) {
+        stats.playedMs += performance.now() - stats.runningSince;
+        stats.runningSince = null;
+    }
+}
+
+function startClock() {
+    stats.runningSince = performance.now();
+}
+
+// Palabras por minuto: por convención, 5 letras correctas = 1 palabra
+function getStats() {
+    const minutes = stats.playedMs / 60000;
+    const wpm = minutes > 0 ? Math.round((stats.correct / 5) / minutes) : 0;
+    const accuracy = stats.keys > 0 ? Math.round((stats.correct / stats.keys) * 100) : 100;
+    return { wpm, accuracy, words: stats.words };
+}
+
 // --- Pausa ---
 let isPaused = false;
 
@@ -32,6 +68,7 @@ function isPlaying() {
 function pauseGame() {
     if (!isPlaying() || isPaused) return;
     isPaused = true;
+    stopClock();
     clearInterval(spawnInterval);
     clearInterval(moveInterval);
     backgroundMusic.pause();
@@ -50,6 +87,7 @@ function pauseGame() {
 function resumeGame() {
     if (!isPaused) return;
     isPaused = false;
+    startClock();
     document.getElementById('pause-overlay')?.remove();
     spawnInterval = setInterval(spawnWord, wordSpawnRate);
     moveInterval = setInterval(moveWords, 1000 / 60);
@@ -342,6 +380,7 @@ function completeWord(word) {
     // Se saca de la lista enseguida: así no sigue moviéndose ni quita vidas
     activeWords = activeWords.filter(w => w !== word);
     targetWord = null;
+    stats.words++;
     score += wordPoints;
     updateScore();
 
@@ -357,6 +396,7 @@ function completeWord(word) {
 
 function handleLetter(letter) {
     playSound(click);
+    stats.keys++;
 
     // Sin palabra objetivo: se elige la más cercana al personaje que empiece con esa letra
     if (!targetWord) {
@@ -375,6 +415,7 @@ function handleLetter(letter) {
         return;
     }
 
+    stats.correct++;
     targetWord.dataset.progress = progress + 1;
     renderWord(targetWord);
 
@@ -417,6 +458,8 @@ function endGame() {
     if (isGameOver) return;
     isGameOver = true;
     targetWord = null;
+    stopClock();
+    const { wpm, accuracy, words: wordsDone } = getStats();
     clearInterval(spawnInterval);
     clearInterval(moveInterval);
     activeWords.forEach(word => word.remove());
@@ -436,6 +479,11 @@ function endGame() {
         ${isNewRecord
             ? '<p class="new-record">¡Nuevo récord!</p>'
             : `<p class="record">Récord: ${highScore}</p>`}
+        <div class="stats">
+            <div><span>${wpm}</span>PPM</div>
+            <div><span>${accuracy}%</span>Precisión</div>
+            <div><span>${wordsDone}</span>Palabras</div>
+        </div>
         <button id="restart-btn">Jugar de nuevo</button>
         <button id="main-menu-btn">Volver al menú principal</button>
     `;
@@ -461,6 +509,7 @@ function resetGame(toWelcomeScreen = false) {
     targetWord = null;
     isPaused = false;
     document.getElementById('pause-overlay')?.remove();
+    resetStats();
     updateScore();
     updateLives();
 
@@ -489,6 +538,7 @@ function resetGame(toWelcomeScreen = false) {
 
 function startGame() {
     isGameOver = false;
+    resetStats();
     lives = MAX_LIVES;
     updateLives();
     startMusic();
