@@ -22,6 +22,31 @@ let selectedCharacter;
 let previousScore = 0;
 let isGameOver = false;
 
+// --- Récord (se guarda en el navegador) ---
+const HIGH_SCORE_KEY = 'ggs-adventures-record';
+
+function loadHighScore() {
+    try {
+        return parseInt(localStorage.getItem(HIGH_SCORE_KEY), 10) || 0;
+    } catch {
+        return 0;
+    }
+}
+
+function saveHighScore(value) {
+    try {
+        localStorage.setItem(HIGH_SCORE_KEY, String(value));
+    } catch {
+        // Si el navegador no deja guardar, el récord dura solo esta sesión
+    }
+}
+
+let highScore = loadHighScore();
+
+function updateHighScoreMenu() {
+    document.getElementById('high-score-menu').textContent = `Récord: ${highScore}`;
+}
+
 // Reproduce un sonido desde el principio. Ignora el error si el navegador bloquea el audio.
 function playSound(audio) {
     audio.currentTime = 0;
@@ -270,11 +295,20 @@ function endGame() {
     activeWords.forEach(word => word.remove());
     activeWords = [];
 
+    const isNewRecord = score > highScore;
+    if (isNewRecord) {
+        highScore = score;
+        saveHighScore(highScore);
+    }
+
     const overlay = document.createElement('div');
     overlay.id = 'game-over';
     overlay.innerHTML = `
         <h1>GAME OVER</h1>
         <p>Puntuación final: ${score}</p>
+        ${isNewRecord
+            ? '<p class="new-record">¡Nuevo récord!</p>'
+            : `<p class="record">Récord: ${highScore}</p>`}
         <button id="restart-btn">Jugar de nuevo</button>
         <button id="main-menu-btn">Volver al menú principal</button>
     `;
@@ -332,6 +366,7 @@ function startGame() {
 }
 
 function showWelcomeScreen() {
+    updateHighScoreMenu();
     welcomeScreen.style.display = 'flex';
     gameContainer.style.display = 'none';
     stopMusic();

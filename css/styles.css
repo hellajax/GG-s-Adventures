@@ -224,3 +224,26 @@ body {
     background-color: #ffffffda;
     box-shadow: 0 0 20px white;
 }
+/* --- Récord --- */
+#high-score-menu {
+    margin-top: 25px;
+    font-size: 1.2rem;
+    color: #ffd84d;
+    text-shadow: 0 0 8px #ffd84d;
+}
+
+#game-over .new-record {
+    color: #ffd84d;
+    font-size: 1.4rem;
+    text-shadow: 0 0 12px #ffd84d;
+    animation: pulse 0.8s ease-in-out infinite alternate;
+}
+
+#game-over .record {
+    color: #bbbbbb;
+}
+
+@keyframes pulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.12); }
+}
