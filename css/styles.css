@@ -247,3 +247,33 @@ body {
     from { transform: scale(1); }
     to { transform: scale(1.12); }
 }
+
+/* --- Vidas --- */
+#lives {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    font-size: 28px;
+    letter-spacing: 6px;
+    z-index: 5;
+}
+
+#lives .heart {
+    color: #ff3b5c;
+    text-shadow: 0 0 8px #ff3b5c;
+    transition: color 0.3s, text-shadow 0.3s;
+}
+
+#lives .heart.lost {
+    color: #3a3a3a;
+    text-shadow: none;
+}
+
+/* Parpadeo del personaje al recibir un golpe */
+#character.hit {
+    animation: hit 0.5s steps(2) 3;
+}
+
+@keyframes hit {
+    50% { opacity: 0.2; }
+}

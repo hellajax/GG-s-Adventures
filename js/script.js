@@ -22,6 +22,43 @@ let selectedCharacter;
 let previousScore = 0;
 let isGameOver = false;
 
+// --- Vidas ---
+const MAX_LIVES = 3;
+let lives = MAX_LIVES;
+
+function updateLives() {
+    let livesDisplay = document.getElementById('lives');
+    if (!livesDisplay) {
+        livesDisplay = document.createElement('div');
+        livesDisplay.id = 'lives';
+        gameContainer.appendChild(livesDisplay);
+    }
+    livesDisplay.innerHTML = '';
+    for (let i = 0; i < MAX_LIVES; i++) {
+        const heart = document.createElement('span');
+        heart.className = i < lives ? 'heart' : 'heart lost';
+        heart.textContent = '♥';
+        livesDisplay.appendChild(heart);
+    }
+}
+
+// Una palabra tocó al personaje: se pierde una vida y la palabra desaparece
+function loseLife(word) {
+    activeWords = activeWords.filter(w => w !== word);
+    word.remove();
+    lives--;
+    updateLives();
+
+    character.classList.remove('hit');
+    void character.offsetWidth; // reinicia la animación
+    character.classList.add('hit');
+
+    playSound(death);
+    if (lives <= 0) {
+        endGame();
+    }
+}
+
 // --- Récord (se guarda en el navegador) ---
 const HIGH_SCORE_KEY = 'ggs-adventures-record';
 
@@ -175,17 +212,18 @@ function moveWords() {
     if (isGameOver) return;
     const charRect = character.getBoundingClientRect();
 
-    for (const word of activeWords) {
+    // Se recorre una copia porque loseLife puede sacar palabras de la lista
+    for (const word of [...activeWords]) {
         const wordRect = word.getBoundingClientRect();
         const dx = charRect.left + charRect.width / 2 - (wordRect.left + wordRect.width / 2);
         const dy = charRect.top + charRect.height / 2 - (wordRect.top + wordRect.height / 2);
         const distance = Math.sqrt(dx * dx + dy * dy);
 
-        // Si una palabra llega al personaje, se termina la partida (una sola vez)
+        // Si una palabra llega al personaje, se pierde una vida
         if (distance < 30) {
-            playSound(death);
-            endGame();
-            return;
+            loseLife(word);
+            if (isGameOver) return;
+            continue;
         }
 
         word.dataset.x = parseFloat(word.dataset.x) + (dx / distance) * moveSpeed;
@@ -330,7 +368,9 @@ function resetGame(toWelcomeScreen = false) {
     score = 0;
     previousScore = 0;
     isGameOver = false;
+    lives = MAX_LIVES;
     updateScore();
+    updateLives();
 
     wordSpawnRate = 3000;
     moveSpeed = 0.5;
@@ -357,6 +397,8 @@ function resetGame(toWelcomeScreen = false) {
 
 function startGame() {
     isGameOver = false;
+    lives = MAX_LIVES;
+    updateLives();
     startMusic();
     welcomeScreen.style.display = 'none';
     gameContainer.style.display = 'block';
