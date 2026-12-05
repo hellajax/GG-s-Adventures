@@ -22,6 +22,50 @@ let selectedCharacter;
 let previousScore = 0;
 let isGameOver = false;
 
+// --- Pausa ---
+let isPaused = false;
+
+function isPlaying() {
+    return gameContainer.style.display === 'block' && !isGameOver;
+}
+
+function pauseGame() {
+    if (!isPlaying() || isPaused) return;
+    isPaused = true;
+    clearInterval(spawnInterval);
+    clearInterval(moveInterval);
+    backgroundMusic.pause();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'pause-overlay';
+    overlay.innerHTML = `
+        <h1>PAUSA</h1>
+        <button id="resume-btn">Seguir</button>
+        <p class="hint">o apretá Esc</p>
+    `;
+    gameContainer.appendChild(overlay);
+    document.getElementById('resume-btn').addEventListener('click', resumeGame);
+}
+
+function resumeGame() {
+    if (!isPaused) return;
+    isPaused = false;
+    document.getElementById('pause-overlay')?.remove();
+    spawnInterval = setInterval(spawnWord, wordSpawnRate);
+    moveInterval = setInterval(moveWords, 1000 / 60);
+    startMusic();
+}
+
+function togglePause() {
+    if (isPaused) resumeGame();
+    else pauseGame();
+}
+
+// Si el jugador cambia de pestaña, el juego se pausa solo
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseGame();
+});
+
 // --- Vidas ---
 const MAX_LIVES = 3;
 let lives = MAX_LIVES;
@@ -135,6 +179,11 @@ characterOptions.addEventListener('click', (event) => {
 
 startButton.addEventListener('click', () => {
     showCharacterSelectionScreen();
+});
+
+document.getElementById('pause-btn').addEventListener('click', (event) => {
+    event.currentTarget.blur(); // para que Enter/Espacio no vuelvan a apretar el botón
+    togglePause();
 });
 
 function startMusic() {
@@ -335,8 +384,12 @@ function handleLetter(letter) {
 }
 
 document.addEventListener('keydown', (event) => {
-    // Solo se escribe durante la partida (no en los menús ni en la pantalla de game over)
-    if (isGameOver || gameContainer.style.display !== 'block') return;
+    if (event.key === 'Escape') {
+        togglePause();
+        return;
+    }
+    // Solo se escribe durante la partida (no en los menús, la pausa ni el game over)
+    if (!isPlaying() || isPaused) return;
     if (event.key.length !== 1 || event.key === ' ') return; // ignora Shift, flechas, etc.
     handleLetter(event.key.toLowerCase());
 });
@@ -406,6 +459,8 @@ function resetGame(toWelcomeScreen = false) {
     isGameOver = false;
     lives = MAX_LIVES;
     targetWord = null;
+    isPaused = false;
+    document.getElementById('pause-overlay')?.remove();
     updateScore();
     updateLives();
 

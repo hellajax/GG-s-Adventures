@@ -297,3 +297,70 @@ body {
     25% { margin-left: -4px; }
     75% { margin-left: 4px; }
 }
+
+/* --- Botones del HUD (pausa, sonido) --- */
+#hud-buttons {
+    position: absolute;
+    bottom: 15px;
+    right: 15px;
+    display: flex;
+    gap: 8px;
+    z-index: 8;
+}
+
+.hud-btn {
+    width: 40px;
+    height: 40px;
+    background: #111;
+    color: #fff;
+    border: 2px solid #fff;
+    font-family: 'Pixemon', monospace;
+    font-size: 1rem;
+    cursor: pointer;
+    opacity: 0.7;
+    transition: opacity 0.2s, background 0.2s;
+}
+
+.hud-btn:hover {
+    opacity: 1;
+    background: #333;
+}
+
+/* --- Pausa --- */
+#pause-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+}
+
+#pause-overlay h1 {
+    font-size: 3rem;
+    letter-spacing: 4px;
+    text-shadow: 0 0 15px #fff;
+    margin-bottom: 20px;
+}
+
+#pause-overlay button {
+    background: #111;
+    color: #fff;
+    border: 2px solid #fff;
+    padding: 10px 30px;
+    font-family: 'Pixemon', monospace;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+#pause-overlay button:hover {
+    background: #fff;
+    color: #111;
+}
+
+#pause-overlay .hint {
+    color: #999;
+    margin-top: 12px;
+}
