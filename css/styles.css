@@ -409,9 +409,10 @@ body {
 
 /* --- Celular --- */
 #mobile-input {
+    /* Arriba de todo: así el navegador no desplaza la página para mostrar el cursor */
     position: fixed;
     left: 0;
-    bottom: 0;
+    top: 0;
     width: 1px;
     height: 1px;
     opacity: 0;
@@ -526,4 +527,16 @@ body.touch #mobile-hint {
 /* En el game over se esconde el personaje para que no tape los textos */
 #game-container.ended #character {
     visibility: hidden;
+}
+
+/* En el celular la página nunca se desplaza: el juego ocupa exactamente la pantalla visible */
+body.touch {
+    position: fixed;
+    inset: 0;
+    overscroll-behavior: none;
+}
+
+html:has(body.touch) {
+    overflow: hidden;
+    overscroll-behavior: none;
 }

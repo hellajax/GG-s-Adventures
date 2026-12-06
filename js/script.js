@@ -558,6 +558,11 @@ function fitToViewport() {
 if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', fitToViewport);
 }
+
+// Si el navegador igual intenta desplazar la página (algunos Android), se vuelve arriba
+window.addEventListener('scroll', () => {
+    if (isTouchDevice && window.scrollY !== 0) window.scrollTo(0, 0);
+});
 window.addEventListener('resize', fitToViewport);
 fitToViewport();
 
