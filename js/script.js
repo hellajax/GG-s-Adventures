@@ -497,12 +497,47 @@ function focusMobileInput() {
     }
 }
 
-// Cada letra que entra al campo invisible se procesa como una tecla
-mobileInput.addEventListener('input', () => {
-    const typed = mobileInput.value;
+// Cada letra nueva que entra al campo invisible se procesa como una tecla.
+// En iPhone llega letra por letra, pero en Android (Gboard, Samsung) el teclado
+// "compone" la palabra y reescribe el campo entero en cada tecla, aunque lo vaciemos.
+// Por eso se compara con el valor anterior y solo se toman las letras agregadas,
+// y el campo se vacía recién cuando el teclado termina de componer.
+let lastMobileValue = '';
+let isComposing = false;
+
+function resetMobileInput() {
     mobileInput.value = '';
+    lastMobileValue = '';
+}
+
+mobileInput.addEventListener('compositionstart', () => {
+    isComposing = true;
+});
+
+mobileInput.addEventListener('compositionend', () => {
+    isComposing = false;
+    // Se espera a que llegue el último 'input' de la composición antes de vaciar
+    setTimeout(() => {
+        if (!isComposing) resetMobileInput();
+    }, 0);
+});
+
+mobileInput.addEventListener('input', () => {
+    const value = mobileInput.value;
+
+    // Letras nuevas: lo que sigue después de la parte que no cambió
+    let common = 0;
+    while (common < value.length && common < lastMobileValue.length && value[common] === lastMobileValue[common]) {
+        common++;
+    }
+    const added = value.length > lastMobileValue.length ? value.slice(common) : '';
+    lastMobileValue = value;
+
+    // Sin composición (iPhone, teclados simples) se vacía enseguida
+    if (!isComposing) resetMobileInput();
+
     if (!isPlaying() || isPaused) return;
-    for (const ch of typed.toLowerCase()) {
+    for (const ch of added.toLowerCase()) {
         if (ch !== ' ') handleLetter(ch);
     }
 });
